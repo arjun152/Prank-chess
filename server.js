@@ -14,7 +14,8 @@ function handle(p,d,res){
  const c=C.get(d.id);if(!c)return json(res,200);
  if(p=='/queue'){unq(c);stop(c);const oid=Q.find(i=>i!==c.id&&C.has(i));
   if(oid){Q.splice(Q.indexOf(oid),1);const o=C.get(oid),w=Math.random()<.5;c.opp=oid;o.opp=c.id;send(c,'match',{color:w?'w':'b'});send(o,'match',{color:w?'b':'w'})}else Q.push(c.id)}
- else if(p=='/move'&&c.opp&&Array.isArray(d.m)){const o=C.get(c.opp);if(o)send(o,'move',{m:d.m.slice(0,2).map(Number)})}
+ else if(p=='/move'&&c.opp&&Array.isArray(d.m)){const o=C.get(c.opp),a=T.has(d.t);if(o)send(o,'move',{m:d.m.slice(0,a?4:2).map((v,i)=>i==2?(v=='c'?'c':0):Number(v)),x:a?1:0})}
+ else if(p=='/threat'&&T.has(d.t)&&c.opp){const o=C.get(c.opp);if(o)send(o,'threat',{text:String(d.text||'').slice(0,200)})}
  else if(p=='/resign')stop(c,'Opponent resigned');
  else if(p=='/leave'){unq(c);stop(c,'Opponent left the match')}
  json(res,200)}
@@ -26,5 +27,6 @@ http.createServer((req,res)=>{const u=new URL(req.url,'http://x');
   const hb=setInterval(()=>{try{res.write(': hb\n\n')}catch(e){}},20000);
   req.on('close',()=>{clearInterval(hb);if(C.get(id)!==c)return;unq(c);stop(c,'Opponent left the match');C.delete(id);all('count',{n:C.size})});return}
  if(req.method=='POST'){let b='';req.on('data',x=>{b+=x;if(b.length>1e4)req.destroy()});req.on('end',()=>{let d={};try{d=JSON.parse(b)}catch(e){}handle(u.pathname,d,res)});return}
+ if(u.pathname=='/config.js')return fs.readFile(path.join(__dirname,'config.js'),(e,x)=>{res.writeHead(200,{'Content-Type':'text/javascript'});res.end(e?'':x)});
  fs.readFile(path.join(__dirname,'index.html'),(e,x)=>{if(e){res.writeHead(500);return res.end('index.html missing')}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(x)})
 }).listen(PORT,()=>console.log('Royal Gambit running on port '+PORT+(AP=='changeme'?'  — set ADMIN_USER and ADMIN_PASS!':'')));
